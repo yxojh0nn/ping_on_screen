@@ -6,8 +6,12 @@
   *{box-sizing:border-box;margin:0}
   html,body{height:100%;overflow:hidden;background:transparent;user-select:none;cursor:crosshair}
   #wheel{position:fixed;width:260px;height:260px;margin:-130px 0 0 -130px;display:none}
+  #wheel{overflow:visible}
+  /* 드래그로 고른 조각이 바깥으로 튀어나옴(popup) */
+  #wheel g.s{transform-box:view-box;transform-origin:130px 130px;transition:transform .1s cubic-bezier(.2,1.6,.4,1)}
+  #wheel g.s.on{transform:scale(1.22)}
   #wheel path{fill:#0c101ccc;stroke:#ffffff30;stroke-width:1.5}
-  #wheel path.on{fill:var(--c);stroke:#fff}
+  #wheel g.on path{fill:var(--c);stroke:#fff}
   #wheel text{font-weight:800;fill:#fff;text-anchor:middle;dominant-baseline:central}
   #wheel.open{display:block;animation:pop .12s ease-out}
   @keyframes pop{from{transform:scale(.6);opacity:0}}
@@ -39,10 +43,10 @@ const ang = i => -Math.PI / 2 + i * STEP;
 const pt = (r, a) => `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`;
 wheel.innerHTML = PINGS.map((p, i) => {
   const a0 = ang(i) - STEP / 2 + .02, a1 = ang(i) + STEP / 2 - .02, m = ang(i), rm = (R0 + R1) / 2;
-  return `<path style="--c:${p.c}" d="M${pt(R0,a0)} L${pt(R1,a0)} A${R1} ${R1} 0 0 1 ${pt(R1,a1)} L${pt(R0,a1)} A${R0} ${R0} 0 0 0 ${pt(R0,a0)}Z"/>` +
-    `<text x="${(rm*Math.cos(m)).toFixed(1)}" y="${(rm*Math.sin(m)).toFixed(1)}" style="font-size:${p.t.length>1?20:26}px">${p.t}</text>`;
+  return `<g class="s" style="--c:${p.c}"><path d="M${pt(R0,a0)} L${pt(R1,a0)} A${R1} ${R1} 0 0 1 ${pt(R1,a1)} L${pt(R0,a1)} A${R0} ${R0} 0 0 0 ${pt(R0,a0)}Z"/>` +
+    `<text x="${(rm*Math.cos(m)).toFixed(1)}" y="${(rm*Math.sin(m)).toFixed(1)}" style="font-size:${p.t.length>1?20:26}px">${p.t}</text></g>`;
 }).join('') + `<circle r="5" fill="#fff"/><line id="dir" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0"/>`;
-const paths = [...wheel.querySelectorAll('path')], dir = wheel.querySelector('#dir');
+const paths = [...wheel.querySelectorAll('g.s')], dir = wheel.querySelector('#dir');
 
 // ---- 사운드 (WebAudio 합성) ----
 let ac, cfg = { sound: true, framed: false };
@@ -64,7 +68,10 @@ const SND = {
 const audio = () => { if (!cfg.sound) return false; ac = ac || new AudioContext(); ac.resume(); return true; };
 
 // ---- 휠 / 핑 ----
-let origin = null, sel = -1;
+// shown: 휠 표시 중(수정키 유지) / pressed: 좌클릭 누른 채 드래그 중
+let origin = null, sel = -1, shown = false, pressed = false;
+function place(x, y) { origin = { x, y }; wheel.style.left = x + 'px'; wheel.style.top = y + 'px'; }
+function clearSel() { sel = -1; paths.forEach(p => p.classList.remove('on')); dir.setAttribute('opacity', 0); }
 function firePing(p, x, y) {
   const el = document.createElement('div');
   el.className = 'ping'; el.style.cssText = `left:${x}px;top:${y}px;--c:${p.c}`;
@@ -75,16 +82,12 @@ function firePing(p, x, y) {
 }
 api.on(m => {
   if (m.t === 'cfg') { cfg = m.cfg; document.body.classList.toggle('framed', cfg.framed); }
-  if (m.t === 'open') {
-    origin = { x: m.x, y: m.y }; sel = -1;
-    wheel.style.left = m.x + 'px'; wheel.style.top = m.y + 'px';
-    paths.forEach(p => p.classList.remove('on')); dir.setAttribute('opacity', 0);
-    wheel.classList.add('open');
-  }
-  if (m.t === 'close') { origin = null; wheel.classList.remove('open'); }
+  if (m.t === 'open') { shown = true; pressed = false; place(m.x, m.y); clearSel(); wheel.classList.add('open'); }
+  if (m.t === 'close') { shown = pressed = false; clearSel(); wheel.classList.remove('open'); }
 });
 addEventListener('mousemove', e => {
-  if (!origin) return;
+  if (!shown) return;
+  if (!pressed) return place(e.clientX, e.clientY); // 누르기 전엔 휠이 커서를 따라다님
   const dx = e.clientX - origin.x, dy = e.clientY - origin.y, d = Math.hypot(dx, dy), s = sectorAt(dx, dy);
   if (s !== sel) {
     sel = s; paths.forEach((p, i) => p.classList.toggle('on', i === s));
@@ -93,11 +96,16 @@ addEventListener('mousemove', e => {
   const l = Math.min(d, R0);
   dir.setAttribute('x2', dx / (d || 1) * l); dir.setAttribute('y2', dy / (d || 1) * l); dir.setAttribute('opacity', d > 4 ? 1 : 0);
 });
-// 좌클릭 = 선택한 핑 확정(중심이면 취소), 우클릭 = 취소
+// 좌클릭 누름 = 그 자리 고정 → 드래그로 방향 선택 → 버튼 떼면 바로 발사. 우클릭 = 취소
 addEventListener('mousedown', e => {
-  if (!origin) return;
-  if (e.button === 0 && sel >= 0) firePing(PINGS[sel], origin.x, origin.y);
-  api.done();
+  if (!shown) return;
+  if (e.button === 2) return api.done();
+  if (e.button === 0) { pressed = true; place(e.clientX, e.clientY); clearSel(); }
+});
+addEventListener('mouseup', e => {
+  if (!pressed || e.button !== 0) return;
+  if (sel >= 0) { firePing(PINGS[sel], origin.x, origin.y); api.done(); }
+  else { pressed = false; clearSel(); } // 가운데에서 떼면 발사 없이 다시 선택 가능
 });
 addEventListener('contextmenu', e => e.preventDefault());
 </script>
