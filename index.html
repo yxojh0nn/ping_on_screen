@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ping_on_screen — mockup</title>
+<style>
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%;overflow:hidden;font-family:"Segoe UI","Malgun Gothic",sans-serif;user-select:none}
+  #desktop{position:fixed;inset:0;background:radial-gradient(ellipse at 30% 20%,#2b4a7a,#10172a 70%);cursor:crosshair}
+  .win{position:absolute;background:#1e2230;border:1px solid #333a50;border-radius:8px;box-shadow:0 10px 30px #0008;color:#8b93ad;font-size:13px}
+  .win h4{padding:8px 12px;background:#262b3d;border-radius:8px 8px 0 0;color:#cfd5ea;font-size:12px}
+  .win p{padding:12px;line-height:1.7}
+  #taskbar{position:fixed;left:0;right:0;bottom:0;height:40px;background:#0b0e18cc;border-top:1px solid #222a40;display:flex;align-items:center;padding:0 14px;color:#6c7694;font-size:12px}
+  #hint{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#000a;color:#dfe5ff;padding:8px 16px;border-radius:20px;font-size:13px;z-index:5;pointer-events:none}
+  kbd{background:#3a4366;border-radius:4px;padding:1px 6px}
+  #wheel{position:fixed;width:260px;height:260px;margin:-130px 0 0 -130px;pointer-events:none;display:none;z-index:10}
+  #wheel path{fill:#0c101ccc;stroke:#ffffff30;stroke-width:1.5;transition:fill .08s}
+  #wheel path.on{fill:var(--c);stroke:#fff}
+  #wheel text{font-size:22px;font-weight:800;fill:#fff;text-anchor:middle;dominant-baseline:central}
+  #wheel.open{display:block;animation:pop .12s ease-out}
+  @keyframes pop{from{transform:scale(.6);opacity:0}}
+  .ping{position:fixed;width:0;height:0;pointer-events:none;z-index:8;--c:#fff}
+  .ping .ring{position:absolute;left:-50px;top:-50px;width:100px;height:100px;border:4px solid var(--c);border-radius:50%;animation:ring 1s ease-out 3;opacity:0}
+  .ping .ring.r2{animation-delay:.18s}
+  .ping .ico{position:absolute;left:-36px;top:-36px;width:72px;height:72px;display:grid;place-items:center;font-size:44px;font-weight:900;color:#fff;
+    background:var(--c);border-radius:50%;box-shadow:0 0 24px var(--c),0 0 0 3px #fff;
+    animation:drop .45s cubic-bezier(.2,1.6,.4,1) both,float 1.2s ease-in-out .45s infinite alternate,out .4s ease-in 2.4s forwards}
+  @keyframes ring{0%{transform:scale(.2);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+  @keyframes drop{from{transform:translateY(-70px) scale(.2);opacity:0}}
+  @keyframes float{to{translate:0 -8px}}
+  @keyframes out{to{transform:scale(.3);opacity:0}}
+  .ping.gone{display:none}
+</style>
+</head>
+<body>
+<div id="desktop">
+  <div class="win" style="left:8%;top:18%;width:340px"><h4>Notepad</h4><p>목업 데스크톱 — 아무 곳에서나 핑을 찍어보세요.<br>실제 앱은 이 위에 투명 오버레이로 뜹니다.</p></div>
+  <div class="win" style="right:10%;top:34%;width:300px"><h4>Browser</h4><p>마우스를 누른 채(또는 <kbd>Q</kbd> 홀드) 원하는 방향으로 끌고 놓으면 핑이 찍혀요.</p></div>
+</div>
+<div id="taskbar">ping_on_screen · mockup &nbsp;|&nbsp; <span id="sound">🔊 사운드 ON (S로 토글)</span></div>
+<div id="hint">우클릭 홀드 또는 <kbd>Q</kbd> 홀드 → 방향으로 드래그 → 놓기 &nbsp;·&nbsp; 가운데에서 놓으면 취소</div>
+<svg id="wheel" viewBox="-130 -130 260 260"></svg>
+
+<script>
+const PINGS=[
+  {k:'q1', t:'?',  c:'#3b8cff', name:'?'},
+  {k:'q2', t:'??', c:'#2ec4d6', name:'??'},
+  {k:'e1', t:'!',  c:'#ffb020', name:'!'},
+  {k:'e2', t:'!!', c:'#ff4040', name:'!!'},
+  {k:'up', t:'👍', c:'#2fbf5b', name:'thumbsup'},
+  {k:'st', t:'★',  c:'#ffd400', name:'star'},
+  {k:'qe', t:'?!', c:'#a35bff', name:'?!'},
+];
+const N=PINGS.length, R0=34, R1=105, STEP=2*Math.PI/N;
+const wheel=document.getElementById('wheel');
+// 첫 조각이 위쪽 중앙에 오도록 -90도 오프셋
+const ang=i=>-Math.PI/2+i*STEP;
+const pt=(r,a)=>`${(r*Math.cos(a)).toFixed(1)} ${(r*Math.sin(a)).toFixed(1)}`;
+wheel.innerHTML=PINGS.map((p,i)=>{
+  const a0=ang(i)-STEP/2+.02,a1=ang(i)+STEP/2-.02,m=ang(i);
+  return `<path style="--c:${p.c}" d="M${pt(R0,a0)} L${pt(R1,a0)} A${R1} ${R1} 0 0 1 ${pt(R1,a1)} L${pt(R0,a1)} A${R0} ${R0} 0 0 0 ${pt(R0,a0)}Z"/>`+
+         `<text x="${((R0+R1)/2*Math.cos(m)).toFixed(1)}" y="${((R0+R1)/2*Math.sin(m)).toFixed(1)}" style="font-size:${p.t.length>1?20:26}px">${p.t}</text>`;
+}).join('')+`<circle r="5" fill="#fff"/><line id="dir" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0"/>`;
+const paths=[...wheel.querySelectorAll('path')], dir=wheel.querySelector('#dir');
+
+// ---------- sound (WebAudio 합성, 파일 없음) ----------
+let ac, soundOn=true;
+function tone(f,t0,d=.15,type='sine',v=.18){
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t0);
+  g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+  o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+d);
+}
+const SND={
+  q1:t=>{tone(520,t,.12);tone(700,t+.1,.2)},
+  q2:t=>{tone(520,t,.1);tone(700,t+.1,.1);tone(520,t+.25,.1);tone(700,t+.35,.2)},
+  e1:t=>{tone(900,t,.22,'triangle',.25)},
+  e2:t=>{tone(780,t,.14,'square',.12);tone(780,t+.17,.14,'square',.12);tone(1000,t+.34,.25,'square',.12)},
+  up:t=>{[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.07,.25,'triangle',.2))},
+  st:t=>{[1200,1600,2000,2600].forEach((f,i)=>tone(f,t+i*.06,.3,'sine',.12))},
+  qe:t=>{tone(660,t,.12,'triangle',.2);tone(990,t+.12,.12,'triangle',.2);tone(440,t+.26,.3,'sawtooth',.08)},
+};
+function play(k){
+  if(!soundOn)return;
+  ac=ac||new AudioContext();ac.resume();
+  SND[k](ac.currentTime);
+}
+const tick=()=>{if(soundOn){ac=ac||new AudioContext();tone(1400,ac.currentTime,.03,'sine',.05)}};
+
+// ---------- 휠 입력 ----------
+let origin=null, sel=-1, mouse={x:innerWidth/2,y:innerHeight/2};
+function open(x,y){
+  origin={x,y};sel=-1;
+  wheel.style.left=x+'px';wheel.style.top=y+'px';
+  wheel.classList.add('open');paths.forEach(p=>p.classList.remove('on'));
+}
+function update(){
+  if(!origin)return;
+  const dx=mouse.x-origin.x,dy=mouse.y-origin.y,d=Math.hypot(dx,dy);
+  let s=-1;
+  if(d>R0){ s=Math.round(((Math.atan2(dy,dx)+Math.PI/2)/STEP+N))%N; }
+  if(s!==sel){sel=s;paths.forEach((p,i)=>p.classList.toggle('on',i===s));if(s>=0)tick();}
+  const l=Math.min(d,R0);
+  dir.setAttribute('x2',dx/(d||1)*l);dir.setAttribute('y2',dy/(d||1)*l);
+  dir.setAttribute('opacity',d>4?1:0);
+}
+function release(){
+  if(!origin)return;
+  if(sel>=0)firePing(PINGS[sel],origin.x,origin.y);
+  origin=null;wheel.classList.remove('open');
+}
+function firePing(p,x,y){
+  const el=document.createElement('div');
+  el.className='ping';el.style.cssText=`left:${x}px;top:${y}px;--c:${p.c}`;
+  el.innerHTML=`<div class="ring"></div><div class="ring r2"></div><div class="ico" style="font-size:${p.t.length>1?34:44}px">${p.t}</div>`;
+  document.body.appendChild(el);
+  play(p.k);
+  setTimeout(()=>el.remove(),2800); // 약 2.5초 표시
+}
+
+const desk=document.getElementById('desktop');
+desk.addEventListener('contextmenu',e=>e.preventDefault());
+desk.addEventListener('mousedown',e=>{if(e.button===2){mouse={x:e.clientX,y:e.clientY};open(e.clientX,e.clientY)}});
+addEventListener('mousemove',e=>{mouse={x:e.clientX,y:e.clientY};update()});
+addEventListener('mouseup',e=>{if(e.button===2)release()});
+addEventListener('keydown',e=>{
+  if(e.repeat)return;
+  if(e.key==='q'||e.key==='Q')open(mouse.x,mouse.y);
+  if(e.key==='s'||e.key==='S'){soundOn=!soundOn;document.getElementById('sound').textContent=soundOn?'🔊 사운드 ON (S로 토글)':'🔇 사운드 OFF (S로 토글)'}
+});
+addEventListener('keyup',e=>{if(e.key==='q'||e.key==='Q')release()});
+</script>
+</body>
+</html>
