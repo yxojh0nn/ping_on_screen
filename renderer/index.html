@@ -7,9 +7,7 @@
   html,body{height:100%;overflow:hidden;background:transparent;user-select:none;cursor:crosshair}
   #wheel{position:fixed;width:260px;height:260px;margin:-130px 0 0 -130px;display:none}
   #wheel{overflow:visible}
-  /* 드래그로 고른 조각이 바깥으로 튀어나옴(popup) */
-  #wheel g.s{transform-box:view-box;transform-origin:130px 130px;transition:transform .1s cubic-bezier(.2,1.6,.4,1)}
-  #wheel g.s.on{transform:scale(1.22)}
+  /* 드래그로 고른 조각 popup: SVG transform 속성(scale)으로 휠 중심 기준 확대. CSS transform-origin은 viewBox 기준이 어긋나 조각이 밀려나서 사용 안 함 */
   #wheel path{fill:#0c101ccc;stroke:#ffffff30;stroke-width:1.5}
   #wheel g.on path{fill:var(--c);stroke:#fff}
   #wheel text{font-weight:800;fill:#fff;text-anchor:middle;dominant-baseline:central}
@@ -71,7 +69,8 @@ const audio = () => { if (!cfg.sound) return false; ac = ac || new AudioContext(
 // shown: 휠 표시 중(수정키 유지) / pressed: 좌클릭 누른 채 드래그 중
 let origin = null, sel = -1, shown = false, pressed = false;
 function place(x, y) { origin = { x, y }; wheel.style.left = x + 'px'; wheel.style.top = y + 'px'; }
-function clearSel() { sel = -1; paths.forEach(p => p.classList.remove('on')); dir.setAttribute('opacity', 0); }
+const highlight = s => paths.forEach((p, i) => { p.classList.toggle('on', i === s); p.setAttribute('transform', i === s ? 'scale(1.18)' : ''); });
+function clearSel() { sel = -1; highlight(-1); dir.setAttribute('opacity', 0); }
 function firePing(p, x, y) {
   const el = document.createElement('div');
   el.className = 'ping'; el.style.cssText = `left:${x}px;top:${y}px;--c:${p.c}`;
@@ -90,7 +89,7 @@ addEventListener('mousemove', e => {
   if (!pressed) return place(e.clientX, e.clientY); // 누르기 전엔 휠이 커서를 따라다님
   const dx = e.clientX - origin.x, dy = e.clientY - origin.y, d = Math.hypot(dx, dy), s = sectorAt(dx, dy);
   if (s !== sel) {
-    sel = s; paths.forEach((p, i) => p.classList.toggle('on', i === s));
+    sel = s; highlight(s);
     if (s >= 0 && audio()) tone(1400, ac.currentTime, .03, 'sine', .05);
   }
   const l = Math.min(d, R0);
