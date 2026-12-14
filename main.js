@@ -15,7 +15,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 // ---------- 설정 저장 ----------
 const cfgFile = () => path.join(app.getPath('userData'), 'config.json');
-let cfg = { enabled: true, sound: true, framed: false, hotkey: 'Ctrl' };
+let cfg = { enabled: true, sound: true, hotkey: 'Ctrl' };
 try { Object.assign(cfg, JSON.parse(fs.readFileSync(cfgFile(), 'utf8'))); } catch {}
 const setCfg = (k, v) => { cfg[k] = v; fs.writeFileSync(cfgFile(), JSON.stringify(cfg)); pushCfg(); sync(); };
 
@@ -123,7 +123,6 @@ function menu() {
       label: c, type: 'radio', checked: cfg.hotkey === c, click: () => { cancel(); setCfg('hotkey', c); },
     })) },
     { label: '사운드', type: 'checkbox', checked: cfg.sound, click: (i) => setCfg('sound', i.checked) },
-    { label: '핑에 원형 틀 표시', type: 'checkbox', checked: cfg.framed, click: (i) => setCfg('framed', i.checked) },
     { label: 'Windows 시작 시 자동 실행', type: 'checkbox', checked: login, click: (i) => {
       // 개발 중(비패키지)엔 electron.exe에 앱 경로를 인자로 넘겨야 함
       app.setLoginItemSettings({ openAtLogin: i.checked, ...(app.isPackaged ? {} : { path: process.execPath, args: [app.getAppPath()] }) });
