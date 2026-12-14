@@ -2,7 +2,6 @@ const { app, BrowserWindow, Tray, Menu, screen, nativeImage, globalShortcut, ipc
 const fs = require('fs');
 const path = require('path');
 
-const { pixels } = require('./icon');
 
 // 수정키를 HOLD_MS 이상 "길게 누르면" 휠 표시(유지). 휠이 떠 있는 동안 좌클릭 드래그로 선택, 버튼을 떼면 발사.
 // 잠깐 누르는 Ctrl+C 같은 단축키와 겹치지 않게 지연을 둠. 정확히 이 조합만 눌렸을 때만 동작.
@@ -114,7 +113,7 @@ function sync() {
 }
 
 // ---------- 트레이 (윈도우 숨겨진 아이콘 영역) ----------
-const icon = () => nativeImage.createFromBitmap(pixels(32), { width: 32, height: 32, scaleFactor: 2 }); // 16DIP @2x
+const icon = () => nativeImage.createFromPath(path.join(__dirname, 'assets', 'icon.png')).resize({ width: 32, height: 32, quality: 'best' });
 function menu() {
   const login = app.getLoginItemSettings().openAtLogin;
   tray.setContextMenu(Menu.buildFromTemplate([
@@ -147,7 +146,7 @@ app.whenReady().then(() => {
   setInterval(poll, 12);
 
   if (process.argv.includes('--selftest')) setTimeout(() => {
-    console.log(JSON.stringify({ keyStateOk: !!keyState, ctrlDownNow: keyDown(VK.Ctrl), fullscreenBusy: fullscreenBusy(), overlays: wins.size }));
+    console.log(JSON.stringify({ keyStateOk: !!keyState, ctrlDownNow: keyDown(VK.Ctrl), fullscreenBusy: fullscreenBusy(), overlays: wins.size, iconOk: !icon().isEmpty() }));
     openWheel();
     const opened = !!wheelWin && wheelWin.isVisible();
     cancel();

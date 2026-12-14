@@ -17,7 +17,7 @@ npm start
 - 취소: 우클릭 / Esc / Ctrl 떼기. 가운데에서 버튼을 떼면 발사 없이 다시 선택 가능.
 - 발사·취소 후엔 Ctrl을 한 번 완전히 뗄 때까지 다시 열리지 않습니다.
 - **전체화면 앱(게임 등)이 앞에 있으면 자동 비활성화** (수정키를 건드리지 않음).
-- 작업표시줄 **숨겨진 아이콘(트레이, 웃는 얼굴)** : 활성화 on/off(좌클릭으로도 토글), **단축키 변경**(Ctrl / Alt / Shift / Ctrl+Alt / Ctrl+Shift / Alt+Shift), 사운드, Windows 시작 시 자동 실행.
+- 작업표시줄 **숨겨진 아이콘(트레이, 일그러진 생각 얼굴)** : 활성화 on/off(좌클릭으로도 토글), **단축키 변경**(Ctrl / Alt / Shift / Ctrl+Alt / Ctrl+Shift / Alt+Shift), 사운드, Windows 시작 시 자동 실행.
 
 ## 목업
 `mockup/index.html` — 브라우저용 초기 목업(우클릭/Q 홀드 방식).
