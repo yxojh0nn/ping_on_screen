@@ -1,0 +1,17 @@
+{
+  "name": "ping_on_screen",
+  "version": "0.1.0",
+  "description": "Desktop ping overlay (LoL-style) for fun",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "koffi": "^3.5.0"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0"
+  }
+}
