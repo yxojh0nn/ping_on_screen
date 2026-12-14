@@ -1,34 +1,39 @@
-// 트레이 아이콘: "일그러진 생각하는 얼굴"을 응용한 오리지널 디자인.
-// (참고: 🤔 thinking face + 비대칭으로 찌그러진 밈 스타일. 이모지 그림 자체를 베끼지 않고 직접 그림.)
-// 짝눈 + 한쪽 눈썹 치켜올림 + 물결 입 + 턱에 손 + 볼터치로 "음...?" 하지만 귀엽게. 4x4 슈퍼샘플링.
-const INK = [90, 58, 26], YEL = [255, 210, 63], PINK = [255, 143, 163], WHITE = [255, 255, 255], SKIN = [255, 228, 150];
-const dist = (x, y, cx, cy) => Math.hypot(x - cx, y - cy);
-// 선분까지의 거리 (눈썹/입 같은 굵은 선)
+// 트레이 아이콘: 디스코드(트웨모지) 이모지 스타일 — 단색 플랫 + 각진 면, 그라데이션 없음.
+// "일그러진 생각하는 얼굴"을 응용: 찌그러진 각진 얼굴, 짝눈, 한쪽 눈썹 치켜올림, 지그재그 입, 턱에 손가락.
+// 이모지 그림을 베끼지 않고 직접 그린 오리지널. 4x4 슈퍼샘플링으로 가장자리만 부드럽게.
+const YEL = [255, 204, 77], EDGE = [166, 107, 0], DARK = [102, 69, 0], PINK = [255, 143, 163], HAND = [255, 224, 140];
+
 const seg = (x, y, x1, y1, x2, y2) => {
   const t = Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / ((x2 - x1) ** 2 + (y2 - y1) ** 2)));
-  return dist(x, y, x1 + t * (x2 - x1), y1 + t * (y2 - y1));
+  return Math.hypot(x - (x1 + t * (x2 - x1)), y - (y1 + t * (y2 - y1)));
 };
+const inPoly = (x, y, P) => {
+  let c = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++)
+    if ((P[i][1] > y) !== (P[j][1] > y) && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
+  return c;
+};
+const edgeDist = (x, y, P) => Math.min(...P.map((p, i) => seg(x, y, p[0], p[1], P[(i + 1) % P.length][0], P[(i + 1) % P.length][1])));
+const line = (x, y, pts, w) => pts.slice(1).some((p, i) => seg(x, y, pts[i][0], pts[i][1], p[0], p[1]) < w);
+
+const FACE = [[10, 2], [23, 3], [30, 10], [29, 23], [22, 30], [9, 29], [2, 21], [3, 9]]; // 살짝 찌그러진 팔각형
+const FINGER = [[20, 28], [20, 19.5], [24.5, 19.5], [24.5, 28]];
+const PALM = [[16.5, 31.5], [16.5, 27.5], [19.5, 26], [27, 26], [30, 28], [30, 31.5]];
+const EYE_L = [[7.5, 12], [13.5, 11.5], [13, 17], [8, 17.5]];
+const EYE_R = [[19.5, 13.5], [24, 13], [24, 17], [19.5, 17.5]];
+const GLINT = [[[11, 12.5], [13, 12.3], [12.8, 14], [10.8, 14.2]], [[22, 13.7], [23.7, 13.5], [23.7, 15], [22, 15.2]]]; // 위를 보는 눈
+const CHEEK = [[6.5, 18.8], [8.3, 20.5], [6.5, 22.2], [4.7, 20.5]];
 
 function colorAt(x, y) {
-  // 손 (맨 앞)
-  const dh = dist(x, y, 22.5, 25);
-  if (dh <= 4.2) return dh >= 3.2 ? INK : SKIN;
-  // 일그러진 얼굴 윤곽
-  const th = Math.atan2(y - 16, x - 15.5), rr = 13.6 + 1.2 * Math.sin(2 * th + 0.6) + 0.7 * Math.sin(3 * th);
-  const dd = dist(x, y, 15.5, 16);
-  if (dd > rr) return null;
-  if (dd > rr - 1.5) return INK;
-  // 눈썹: 왼쪽은 처지고, 오른쪽은 치켜올림
-  if (seg(x, y, 7.5, 8.2, 13.3, 9.2) < 0.8 || seg(x, y, 18, 7, 24.2, 5.6) < 0.8) return INK;
-  // 눈: 왼쪽은 크고 오른쪽은 작음, 둘 다 위(생각하는 쪽)를 봄
-  for (const [cx, cy, r, px, py] of [[11, 12.5, 3.5, 12, 11.2], [21, 12.5, 2.5, 21.8, 11.6]]) {
-    const d = dist(x, y, cx, cy);
-    if (d <= r) return d >= r - 0.9 || dist(x, y, px, py) <= r * 0.42 ? INK : WHITE;
-  }
-  // 물결 입
-  if (x > 8.5 && x < 19 && Math.abs(y - (21.5 + 1.1 * Math.sin((x - 8.5) * 1.0))) < 0.75) return INK;
-  // 볼터치
-  if (dist(x, y, 6, 18.5) <= 2.1 || dist(x, y, 25.5, 17.5) <= 1.9) return PINK;
+  if (inPoly(x, y, PALM) || inPoly(x, y, FINGER))
+    return edgeDist(x, y, PALM) < 0.9 && !inPoly(x, y, FINGER) || edgeDist(x, y, FINGER) < 0.9 ? EDGE : HAND;
+  if (!inPoly(x, y, FACE)) return null;
+  if (edgeDist(x, y, FACE) < 1.3) return EDGE;
+  if (line(x, y, [[6, 8], [13.5, 8.8]], 0.9) || line(x, y, [[18.5, 6.2], [25, 4.8]], 0.9)) return DARK; // 살짝 처진 눈썹 / 높이 치켜올린 눈썹
+  if (GLINT.some((g) => inPoly(x, y, g))) return [255, 255, 255];
+  if (inPoly(x, y, EYE_L) || inPoly(x, y, EYE_R)) return DARK;
+  if (line(x, y, [[9, 23.5], [12, 21], [15, 24], [18, 21.5]], 0.75)) return DARK; // 지그재그 입
+  if (inPoly(x, y, CHEEK)) return PINK; // 볼터치
   return YEL;
 }
 

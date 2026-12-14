@@ -6,7 +6,7 @@ const { pixels } = require('./icon');
 
 // 수정키를 HOLD_MS 이상 "길게 누르면" 휠 표시(유지). 휠이 떠 있는 동안 좌클릭 드래그로 선택, 버튼을 떼면 발사.
 // 잠깐 누르는 Ctrl+C 같은 단축키와 겹치지 않게 지연을 둠. 정확히 이 조합만 눌렸을 때만 동작.
-const HOLD_MS = 250;
+const HOLD_MS = 110;
 const VK = { Ctrl: 0x11, Alt: 0x12, Shift: 0x10 };
 const COMBOS = ['Ctrl', 'Alt', 'Shift', 'Ctrl+Alt', 'Ctrl+Shift', 'Alt+Shift'];
 
@@ -97,7 +97,7 @@ function closeWheel() {
 let armed = true, active = true, heldSince = 0;
 const cancel = () => { armed = false; closeWheel(); };
 
-// 25ms마다 수정키 상태 확인 (전역 키 훅 없이 GetAsyncKeyState로 충분)
+// 12ms마다 수정키 상태 확인 (전역 키 훅 없이 GetAsyncKeyState로 충분)
 function poll() {
   if (!(active && comboHeld())) { heldSince = 0; armed = true; closeWheel(); return; }
   if (wheelWin || !armed) return;
@@ -144,7 +144,7 @@ app.whenReady().then(() => {
 
   sync();
   setInterval(sync, 1500);
-  setInterval(poll, 25);
+  setInterval(poll, 12);
 
   if (process.argv.includes('--selftest')) setTimeout(() => {
     console.log(JSON.stringify({ keyStateOk: !!keyState, ctrlDownNow: keyDown(VK.Ctrl), fullscreenBusy: fullscreenBusy(), overlays: wins.size }));

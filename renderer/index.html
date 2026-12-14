@@ -10,15 +10,15 @@
   /* 드래그로 고른 조각 popup: SVG transform 속성(scale)으로 휠 중심 기준 확대. CSS transform-origin은 viewBox 기준이 어긋나 조각이 밀려나서 사용 안 함 */
   #wheel g.s>path{fill:#0c101ccc;stroke:none}
   #wheel g.on>path{fill:#3a4568}
-  #wheel.open{display:block;animation:pop .12s ease-out}
+  #wheel.open{display:block;animation:pop .07s ease-out}
   @keyframes pop{from{transform:scale(.6);opacity:0}}
 
   .ping{position:fixed;width:0;height:0;pointer-events:none}
   /* 기호만 표시: 흰 테두리·글로우 없음 (바닥에 아주 얇은 그림자만) */
-  .ico{position:absolute;left:-52px;top:-52px;width:104px;height:104px;filter:drop-shadow(0 2px 2px #0006);
-    animation:drop .45s cubic-bezier(.2,1.6,.4,1) both,float 1.2s ease-in-out .45s infinite alternate,out .4s ease-in 2.4s forwards}
+  .ico{position:absolute;left:-52px;top:-52px;width:104px;height:104px;
+    animation:drop .14s ease-out both,float 1.2s ease-in-out .14s infinite alternate,out .25s ease-in 2.4s forwards}
   .ico svg{display:block;overflow:visible}
-  @keyframes drop{from{transform:translateY(-70px) scale(.2);opacity:0}}
+  @keyframes drop{from{transform:translateY(-24px) scale(.5);opacity:0}}
   @keyframes float{to{translate:0 -8px}}
   @keyframes out{to{transform:scale(.3);opacity:0}}
 </style>
@@ -34,9 +34,9 @@ const pt = (r, a) => `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixe
 wheel.innerHTML = PINGS.map((p, i) => {
   const a0 = ang(i) - STEP / 2 + .02, a1 = ang(i) + STEP / 2 - .02, m = ang(i), rm = (R0 + R1) / 2;
   const rx = rm * Math.cos(m) - 20, ry = rm * Math.sin(m) - 20;
-  return `<g class="s"><path d="M${pt(R0,a0)} L${pt(R1,a0)} A${R1} ${R1} 0 0 1 ${pt(R1,a1)} L${pt(R0,a1)} A${R0} ${R0} 0 0 0 ${pt(R0,a0)}Z"/>` +
+  return `<g class="s"><path d="M${pt(R0,a0)} L${pt(R1,a0)} L${pt(R1,a1)} L${pt(R0,a1)}Z"/>` +
     `<svg x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="40" height="40" viewBox="0 0 100 100" overflow="visible">${Wheel.glyph(p)}</svg></g>`;
-}).join('') + `<circle r="5" fill="#fff"/><line id="dir" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0"/>`;
+}).join('') + `<rect x="-4" y="-4" width="8" height="8" fill="#fff"/><line id="dir" stroke="#fff" stroke-width="3" opacity="0"/>`;
 const paths = [...wheel.querySelectorAll('g.s')], dir = wheel.querySelector('#dir');
 
 // ---- 사운드 (WebAudio 합성) ----

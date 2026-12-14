@@ -1,49 +1,47 @@
 // 핑 목록 + 직접 그린 SVG 기호 + 선택 방향 계산. 렌더러(<script>)와 test.js(require) 양쪽에서 사용.
 (function (g) {
-  // 플랫 + 부드러운 세로 그라데이션(c → c2), 외곽선·글로우 없음. 둥근 기하학 모양.
+  // 디스코드(트웨모지) 이모지 스타일: 단색 플랫(그라데이션 없음) + 각진 모서리 + 아래/오른쪽으로 딱딱하게 깔리는 진한 그림자 한 겹.
+  // c = 면 색, d = 그림자/디테일 색
   const PINGS = [
-    { k: 'q1', c: '#5b9bff', c2: '#2f6bff' },
-    { k: 'q2', c: '#34d6c3', c2: '#10a899' },
-    { k: 'e1', c: '#ffc15a', c2: '#ff9500' },
-    { k: 'e2', c: '#ff7b7b', c2: '#f0325a' },
-    { k: 'up', c: '#ffd36b', c2: '#f5a524' }, // 엄지: 손(앰버) + 소매(블루)
-    { k: 'st', c: '#ffe27a', c2: '#ffb300' },
-    { k: 'qe', c: '#b69cff', c2: '#7c3aed' },
+    { k: 'q1', c: '#3b82f6', d: '#1d4ed8' },
+    { k: 'q2', c: '#14b8a6', d: '#0b6b61' },
+    { k: 'e1', c: '#ff9f1c', d: '#b45f00' },
+    { k: 'e2', c: '#ef4444', d: '#991b1b' },
+    { k: 'up', c: '#ffcc4d', d: '#c98a12' },
+    { k: 'st', c: '#ffc107', d: '#b37a00' },
+    { k: 'qe', c: '#8b5cf6', d: '#4c1d95' },
   ];
   const N = PINGS.length, R0 = 34, R1 = 105, STEP = (2 * Math.PI) / N;
 
-  // 100x100 상자 안의 기호. F = 그라데이션 채움(url) 이름
-  const Q = (F) =>
-    `<path d="M32 35C32 22 40 14 50 14C61 14 68 22 68 32C68 46 50 46 50 62" fill="none" stroke="${F}" stroke-width="13" stroke-linecap="round"/>` +
-    `<circle cx="50" cy="86" r="8" fill="${F}"/>`;
-  const E = (F) => `<rect x="43" y="10" width="14" height="56" rx="7" fill="${F}"/><circle cx="50" cy="86" r="8" fill="${F}"/>`;
-  const at = (x, y, s, inner) => `<g transform="translate(${x} ${y}) scale(${s})">${inner}</g>`;
-  const star = (F) => {
+  // 100x100 상자. 각 기호는 shape(색) 함수 → 그림자(d, 오프셋 4,5) 뒤에 본색 앞에.
+  const Qs = (F) =>
+    `<path d="M32 38V26L42 16H60L70 26V40L56 52V62" fill="none" stroke="${F}" stroke-width="14" stroke-linejoin="miter" stroke-miterlimit="4"/>` +
+    `<rect x="43" y="76" width="14" height="14" fill="${F}"/>`;
+  const Es = (F) => `<path d="M40 10H60L56 64H44Z" fill="${F}"/><rect x="43" y="76" width="14" height="14" fill="${F}"/>`;
+  const Ss = (F) => {
     const pts = [];
     for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 22 : 43;
-      pts.push((50 + r * Math.cos(a)).toFixed(1) + ' ' + (55 + r * Math.sin(a)).toFixed(1));
+      const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 22 : 46;
+      pts.push((48 + r * Math.cos(a)).toFixed(1) + ' ' + (52 + r * Math.sin(a)).toFixed(1));
     }
-    // 같은 색 stroke로 꼭짓점을 둥글게
-    return `<polygon points="${pts.join(' ')}" fill="${F}" stroke="${F}" stroke-width="9" stroke-linejoin="round"/>`;
+    return `<polygon points="${pts.join(' ')}" fill="${F}"/>`;
   };
-  const thumb = (F) =>
-    `<rect x="35" y="10" width="17" height="46" rx="8.5" transform="rotate(-8 44 50)" fill="${F}"/>` +
-    `<rect x="34" y="42" width="40" height="52" rx="10" fill="${F}"/>` +
-    [[44, 34], [58, 33], [72, 30], [86, 26]].map(([y, w]) => `<rect x="${y > 70 ? 54 : 56}" y="${y}" width="${w}" height="12" rx="6" fill="${F}"/>`).join('') +
-    `<rect x="6" y="46" width="21" height="48" rx="7" fill="url(#cuff)"/>`;
+  const HAND = '28,50 40,44 48,30 50,14 60,10 68,18 66,34 62,44 86,44 92,50 92,58 88,62 92,68 90,76 86,80 88,86 82,92 28,92';
+  const at = (x, y, s, inner) => `<g transform="translate(${x} ${y}) scale(${s})">${inner}</g>`;
+  const sh = (draw, c, d) => at(4, 5, 1, draw(d)) + draw(c); // 그림자 한 겹 + 본체
   const GLYPH = {
-    q1: (F) => Q(F),
-    q2: (F) => at(-9, 19, .62, Q(F)) + at(47, 19, .62, Q(F)),
-    e1: (F) => E(F),
-    e2: (F) => at(-9, 19, .62, E(F)) + at(47, 19, .62, E(F)),
-    up: thumb,
-    st: star,
-    qe: (F) => at(-9, 19, .62, Q(F)) + at(47, 19, .62, E(F)),
+    q1: (c, d) => sh(Qs, c, d),
+    q2: (c, d) => at(-9, 19, .62, sh(Qs, c, d)) + at(47, 19, .62, sh(Qs, c, d)),
+    e1: (c, d) => sh(Es, c, d),
+    e2: (c, d) => at(-9, 19, .62, sh(Es, c, d)) + at(47, 19, .62, sh(Es, c, d)),
+    st: (c, d) => sh(Ss, c, d),
+    qe: (c, d) => at(-9, 19, .62, sh(Qs, c, d)) + at(47, 19, .62, sh(Es, c, d)),
+    up: (c, d) =>
+      `<polygon points="${HAND}" fill="${d}" transform="translate(4 5)"/><polygon points="${HAND}" fill="${c}"/>` +
+      `<path d="M66 54H90M64 66H88M66 76H86" stroke="${d}" stroke-width="3"/>` +
+      `<rect x="10" y="51" width="22" height="46" fill="#1d4ed8"/><rect x="6" y="46" width="22" height="46" fill="#3b82f6"/>`,
   };
-  const grad = (id, c, c2) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`;
-  // 같은 id가 화면에 여러 번 나와도 정의가 같아서 안전
-  const glyph = (p) => `<defs>${grad('g-' + p.k, p.c, p.c2)}${grad('cuff', '#6aa8ff', '#2f6bff')}</defs>` + GLYPH[p.k](`url(#g-${p.k})`);
+  const glyph = (p) => GLYPH[p.k](p.c, p.d);
 
   // 첫 조각이 12시 방향. 중심 반경 R0 안쪽이면 -1(취소).
   const sectorAt = (dx, dy) =>
