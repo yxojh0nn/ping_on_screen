@@ -21,3 +21,9 @@ npm start
 
 ## 목업
 `mockup/index.html` — 브라우저용 초기 목업(우클릭/Q 홀드 방식).
+
+## 패키징 (Windows exe)
+```
+npm run pack
+```
+`dist/ping_on_screen-win32-x64/ping_on_screen.exe` 생성 (폴더째로 배포/실행). `dist/`는 git에 포함하지 않습니다.

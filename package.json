@@ -5,13 +5,15 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test.js"
+    "test": "node test.js",
+    "pack": "electron-packager . ping_on_screen --platform=win32 --arch=x64 --out=dist --overwrite --icon=assets/icon.ico --asar=false --ignore=\"^/(mockup|test\\.js|dist|\\.git)\""
   },
   "license": "MIT",
   "dependencies": {
     "koffi": "^3.5.0"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "electron": "^45.7.0"
   }
 }
