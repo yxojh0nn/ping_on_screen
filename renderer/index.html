@@ -9,15 +9,15 @@
   #wheel{overflow:visible}
   /* 드래그로 고른 조각 popup: SVG transform 속성(scale)으로 휠 중심 기준 확대. CSS transform-origin은 viewBox 기준이 어긋나 조각이 밀려나서 사용 안 함 */
   #wheel g.s>path{fill:#0c101ccc;stroke:#ffffff30;stroke-width:1.5}
-  #wheel g.on>path{fill:var(--c);stroke:none}
-  #wheel text{font-weight:800;fill:#fff;text-anchor:middle;dominant-baseline:central}
+  #wheel g.on>path{fill:#3a4568;stroke:none}
+  #wheel text{font-weight:800;fill:var(--c);text-anchor:middle;dominant-baseline:central}
   #wheel.open{display:block;animation:pop .07s ease-out}
   @keyframes pop{from{transform:scale(.6);opacity:0}}
 
   .ping{position:fixed;width:0;height:0;pointer-events:none;--c:#fff}
-  /* 원색 원형 배지 + 흰 기호. 흰 테두리·주변광(glow) 없음 */
-  .ico{position:absolute;left:-36px;top:-36px;width:72px;height:72px;display:grid;place-items:center;font-weight:900;color:#fff;
-    background:var(--c);border-radius:50%;
+  /* 원형 배경 없이 기호 자체에만 색 적용. 흰 테두리·글로우 없음 (밝은 배경에서 보이도록 아주 얇은 회색 그림자만) */
+  .ico{position:absolute;left:-60px;top:-60px;width:120px;height:120px;display:grid;place-items:center;font-weight:900;color:var(--c);
+    filter:drop-shadow(0 1px 2px #0008);
     animation:drop .14s ease-out both,float 1.2s ease-in-out .14s infinite alternate,out .25s ease-in 2.4s forwards}
   .ring{position:absolute;left:-50px;top:-50px;width:100px;height:100px;border:4px solid var(--c);border-radius:50%;animation:ring 1s ease-out 3;opacity:0}
   .ring.r2{animation-delay:.18s}
@@ -70,7 +70,7 @@ function clearSel() { sel = -1; highlight(-1); dir.setAttribute('opacity', 0); }
 function firePing(p, x, y) {
   const el = document.createElement('div');
   el.className = 'ping'; el.style.cssText = `left:${x}px;top:${y}px;--c:${p.c}`;
-  el.innerHTML = `<div class="ring"></div><div class="ring r2"></div><div class="ico" style="font-size:${p.t.length > 1 ? 34 : 44}px">${p.t}</div>`;
+  el.innerHTML = `<div class="ring"></div><div class="ring r2"></div><div class="ico" style="font-size:${p.t.length > 1 ? 52 : 68}px">${p.t}</div>`;
   document.body.appendChild(el);
   if (audio()) SND[p.k](ac.currentTime);
   setTimeout(() => el.remove(), 2800); // 약 2.5초 표시
