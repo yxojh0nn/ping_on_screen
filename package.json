@@ -1,6 +1,6 @@
 {
   "name": "ping_on_screen",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Desktop ping overlay (LoL-style) for fun",
   "main": "main.js",
   "scripts": {
