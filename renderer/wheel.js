@@ -10,11 +10,12 @@
     { k: 'st', t: '★',  c: '#ffd400' },
     { k: 'qe', t: '?!', c: '#a35bff' },
   ];
-  const N = PINGS.length, R0 = 34, R1 = 105, STEP = (2 * Math.PI) / N;
+  const N = PINGS.length, R0 = 24, R1 = 105, STEP = (2 * Math.PI) / N;
 
-  // 첫 조각이 12시 방향. 중심 반경 R0 안쪽이면 -1(취소).
+  // 첫 조각이 12시 방향. 중심 DEAD(12px) 안쪽이면 -1(취소). 드래그 인식이 빠르도록 DEAD는 작게.
+  const DEAD = 12;
   const sectorAt = (dx, dy) =>
-    Math.hypot(dx, dy) <= R0 ? -1 : Math.round((Math.atan2(dy, dx) + Math.PI / 2) / STEP + N) % N;
-  const api = { PINGS, N, R0, R1, STEP, sectorAt };
+    Math.hypot(dx, dy) <= DEAD ? -1 : Math.round((Math.atan2(dy, dx) + Math.PI / 2) / STEP + N) % N;
+  const api = { PINGS, N, R0, R1, STEP, DEAD, sectorAt };
   if (typeof module !== 'undefined') module.exports = api; else g.Wheel = api;
 })(globalThis);

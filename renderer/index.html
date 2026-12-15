@@ -30,6 +30,7 @@
 <body>
 <svg id="wheel" viewBox="-130 -130 260 260"></svg>
 <script src="wheel.js"></script>
+<script src="sound.js"></script>
 <script>
 const { PINGS, N, R0, R1, STEP, sectorAt } = Wheel;
 const wheel = document.getElementById('wheel');
@@ -39,27 +40,18 @@ wheel.innerHTML = PINGS.map((p, i) => {
   const a0 = ang(i) - STEP / 2 + .02, a1 = ang(i) + STEP / 2 - .02, m = ang(i), rm = (R0 + R1) / 2;
   return `<g class="s" style="--c:${p.c}"><path d="M${pt(R0,a0)} L${pt(R1,a0)} A${R1} ${R1} 0 0 1 ${pt(R1,a1)} L${pt(R0,a1)} A${R0} ${R0} 0 0 0 ${pt(R0,a0)}Z"/>` +
     `<text x="${(rm*Math.cos(m)).toFixed(1)}" y="${(rm*Math.sin(m)).toFixed(1)}" style="font-size:${p.t.length>1?20:26}px">${p.t}</text></g>`;
-}).join('') + `<circle r="5" fill="#fff"/><line id="dir" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0"/>`;
+}).join('') + `<circle r="4" fill="#fff"/><line id="dir" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0"/>`;
 const paths = [...wheel.querySelectorAll('g.s')], dir = wheel.querySelector('#dir');
 
-// ---- 사운드 (WebAudio 합성) ----
-let ac, cfg = { sound: true };
-function tone(f, t0, d = .15, type = 'sine', v = .18) {
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(f, t0);
-  g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
-  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + d);
+// ---- 사운드: 컨텍스트를 미리 만들어 두고(첫 핑 지연 방지), 컴프레서로 연타 시 클리핑 방지 ----
+let ac, master, cfg = { sound: true };
+function audioInit() {
+  if (ac) return;
+  ac = new AudioContext({ latencyHint: 'interactive' });
+  const comp = ac.createDynamicsCompressor(); master = ac.createGain(); master.gain.value = .9;
+  master.connect(comp); comp.connect(ac.destination);
 }
-const SND = {
-  q1: t => { tone(520, t, .12); tone(700, t + .1, .2) },
-  q2: t => { tone(520, t, .1); tone(700, t + .1, .1); tone(520, t + .25, .1); tone(700, t + .35, .2) },
-  e1: t => { tone(900, t, .22, 'triangle', .25) },
-  e2: t => { tone(780, t, .14, 'square', .12); tone(780, t + .17, .14, 'square', .12); tone(1000, t + .34, .25, 'square', .12) },
-  up: t => { [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .07, .25, 'triangle', .2)) },
-  st: t => { [1200, 1600, 2000, 2600].forEach((f, i) => tone(f, t + i * .06, .3, 'sine', .12)) },
-  qe: t => { tone(660, t, .12, 'triangle', .2); tone(990, t + .12, .12, 'triangle', .2); tone(440, t + .26, .3, 'sawtooth', .08) },
-};
-const audio = () => { if (!cfg.sound) return false; ac = ac || new AudioContext(); ac.resume(); return true; };
+const audio = () => { if (!cfg.sound) return false; audioInit(); if (ac.state !== 'running') ac.resume(); return true; };
 
 // ---- 휠 / 핑 ----
 // shown: 휠 표시 중(수정키 유지) / pressed: 좌클릭 누른 채 드래그 중
@@ -72,36 +64,42 @@ function firePing(p, x, y) {
   el.className = 'ping'; el.style.cssText = `left:${x}px;top:${y}px;--c:${p.c}`;
   el.innerHTML = `<div class="ring"></div><div class="ring r2"></div><div class="ico" style="font-size:${p.t.length > 1 ? 52 : 68}px">${p.t}</div>`;
   document.body.appendChild(el);
-  if (audio()) SND[p.k](ac.currentTime);
+  if (audio()) Sound.play(p.k, ac, master, ac.currentTime + .005);
   setTimeout(() => el.remove(), 2800); // 약 2.5초 표시
 }
 api.on(m => {
-  if (m.t === 'cfg') cfg = m.cfg;
-  if (m.t === 'open') { shown = true; pressed = false; place(m.x, m.y); clearSel(); wheel.classList.add('open'); }
+  if (m.t === 'cfg') { cfg = m.cfg; if (cfg.sound) audioInit(); }
+  if (m.t === 'open') { shown = true; pressed = false; place(m.x, m.y); clearSel(); wheel.classList.add('open'); if (cfg.sound) audioInit(); }
   if (m.t === 'close') { shown = pressed = false; clearSel(); wheel.classList.remove('open'); }
 });
-addEventListener('mousemove', e => {
-  if (!shown) return;
-  if (!pressed) return; // 휠은 열린 자리에 고정(커서를 따라가지 않음). 방향은 고정점 기준
+// 현재 마우스 위치로 선택 조각 갱신 (드래그 인식 데드존은 12px)
+function pick(e) {
   const dx = e.clientX - origin.x, dy = e.clientY - origin.y, d = Math.hypot(dx, dy), s = sectorAt(dx, dy);
   if (s !== sel) {
     sel = s; highlight(s);
-    if (s >= 0 && audio()) tone(1400, ac.currentTime, .03, 'sine', .05);
+    if (s >= 0 && audio()) Sound.tick(ac, master, ac.currentTime);
   }
   const l = Math.min(d, R0);
   dir.setAttribute('x2', dx / (d || 1) * l); dir.setAttribute('y2', dy / (d || 1) * l); dir.setAttribute('opacity', d > 4 ? 1 : 0);
-});
-// 좌클릭 누른 채 드래그 = 휠 중심(Ctrl 누른 자리) 기준 방향 선택 → 버튼 떼면 바로 발사. 우클릭 = 취소
+}
+addEventListener('mousemove', e => { if (shown && pressed) pick(e); });
+// 좌클릭 누른 채 드래그 = 방향 선택 → 버튼 떼면 바로 발사. 휠은 수정키를 누르는 동안 열려 있어 연속으로 계속 찍을 수 있음.
+// 휠에서 멀리 떨어진 곳을 누르면 그 자리로 휠을 옮겨서 거기에 핑. 우클릭 = 취소
 addEventListener('mousedown', e => {
   if (!shown) return;
+  e.preventDefault();
   if (e.button === 2) return api.done();
-  if (e.button === 0) { pressed = true; clearSel(); }
+  if (e.button !== 0) return;
+  if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > R1 + 10) place(e.clientX, e.clientY);
+  pressed = true; clearSel(); pick(e);
 });
 addEventListener('mouseup', e => {
   if (!pressed || e.button !== 0) return;
-  if (sel >= 0) { firePing(PINGS[sel], origin.x, origin.y); api.done(); }
-  else { pressed = false; clearSel(); } // 가운데에서 떼면 발사 없이 다시 선택 가능
+  pick(e); // 마지막 좌표로 확정: 빠른 플릭(이동 이벤트 없이 떼기)도 인식
+  if (sel >= 0) firePing(PINGS[sel], origin.x, origin.y);
+  pressed = false; clearSel();
 });
+addEventListener('blur', () => { pressed = false; clearSel(); });
 addEventListener('contextmenu', e => e.preventDefault());
 </script>
 </body>
